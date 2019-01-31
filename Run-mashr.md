@@ -1,16 +1,38 @@
-### To summarize the workflow to run mashr
+### mashr workflow
+
 
 In this notebook, we did not apply the inference to all the gene-snp pairs. Rather we focused on the "top" gene-snp pairs as a demonstration. It should be straightforward to configure the Posterior computatoin step to work on all gene-snp pairs instead.
 
 
-#### read the data
-use common genes: 
-This file contains SNP-gene association statistics for 16,069 genes and 44 human tissues. These 16,069 genes were selected because they all showed some indication of being expressed in all 44 tissues. Therefore, the association statistics are stored as matrices each with 16,069 rows and 44 columns, e.g.,
+## Select strongest signals
+write common genes list to file: common_gene.txt
+
+Run pipeline to select strong and random signals from eQTL mapping across multiple conditions
 
 Results from a subset “strong” tests. These tests were identified by taking the “top eQTL” in each gene based on univariate SNP-gene association tests. (Here, “top eQTL” for a given gene is defined as the SNP with the largest (univariate) Z statistic among all 44 tissues. ##largest in single tissue or all tissue
 
+```python
+  lp = data.dump('pval') #pandas data.frame for one gene
+  lp = lp[np.all(np.isfinite(lp), axis=1) & np.all(np.isfinite(shat), axis=1)]
+  lp = -np.log10(lp)
+  rowidx = np.where(data['rownames'] == lp.max(axis=1).idxmax())[0][0] #first find the max for each row and become a series and then find the index of the max in that column
+```
 
-Results from a random subset of 20,000 SNP-gene tests (this includes both “null” and “non”-null tests). The estimated effects, Z stores and standard errors for these random tests are stored in three 20,000 × 44 matrices, dat$random.b,  dat$random.z and dat$random.z.
+## Estimate Data-driven covariance
+
+```{r}
+data   = mash_set_data(simdata$Bhat, simdata$Shat)
+U.pca = cov_pca(data,5,subset=strong)
+print(names(U.pca))
+U.ed = cov_ed(data, U.pca, subset=strong)
+```
+
+## Run mash r 
+```{r}
+U.c = cov_canonical(data)  
+m   = mash(data, c(U.c,U.ed))
+print(get_loglik(m),digits = 10)
+```
 
 Finally, the gene expression measurements in the GTEx study are correlated due to sample overlap (sometimes multiple measurements were obtained from the same individual). Therefore, we have also estimated a correlation matrix, which is stored in dat$vhat: #this is unclear how to calculate it
 
@@ -61,4 +83,4 @@ print(get_loglik(m.c.z))
 
 ```
 
-* This step must be peformed using all the tests (or a large random subset), because this is where mash learns that many tests are null and corrects for it.
+* This step must be preformed using all the tests (or a large random subset), because this is where mash learns that many tests are null and corrects for it.
