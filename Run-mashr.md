@@ -9,7 +9,7 @@ write common genes list to file: common_gene.txt
 
 Run pipeline to select strong and random signals from eQTL mapping across multiple conditions
 
-Results from a subset “strong” tests. These tests were identified by taking the “top eQTL” in each gene based on univariate SNP-gene association tests. (Here, “top eQTL” for a given gene is defined as the SNP with the largest (univariate) Z statistic among all 44 tissues. ##largest in single tissue or all tissue
+Results from a subset “strong” tests. These tests were identified by taking the “top eQTL” in each gene based on univariate SNP-gene association tests. (Here, “top eQTL” for a given gene is defined as the SNP with the largest (univariate) Z statistic among all 44 tissues). ##largest in single tissue or all tissue
 
 ```python
   lp = data.dump('pval') #pandas data.frame for one gene
@@ -19,11 +19,16 @@ Results from a subset “strong” tests. These tests were identified by taking 
 ```
 
 ## Estimate Data-driven covariance
-
+[If you have only access to Z scores, you can set Bhat to the Z scores, and set Shat to be the matrix with all 1s].
+produce covariance matrices based on the top 5 PCs of the strong signals. 
 ```{r}
 data   = mash_set_data(simdata$Bhat, simdata$Shat)
 U.pca = cov_pca(data,5,subset=strong)
 print(names(U.pca))
+``
+## Apply Extreme Deconvolution
+```{r}
+
 U.ed = cov_ed(data, U.pca, subset=strong)
 ```
 
